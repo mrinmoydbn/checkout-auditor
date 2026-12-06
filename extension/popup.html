@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Checkout Auditor</title>
+  <link rel="stylesheet" href="popup.css">
+  <script defer src="api.js"></script>
+  <script defer src="popup.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Checkout Auditor</h1>
+    <button id="audit" type="button">Audit This Checkout</button>
+    <p id="status" role="status" aria-live="polite">Sends the visible checkout and its signals to your audit server.</p>
+    <section id="preview" hidden>
+      <p>Drag over private details to mask them. Masking also omits page signals.</p>
+      <canvas id="capture" aria-label="Screenshot preview"></canvas>
+      <button id="send" type="button">Send for audit</button>
+    </section>
+    <details id="history"><summary>Saved scans</summary><div id="scans"></div></details>
+    <section id="report" hidden>
+      <h2 id="platform"></h2>
+      <p>Fairness Score <strong id="score"></strong></p>
+      <p id="summary"></p>
+      <h2>True Cost Breakdown</h2>
+      <dl>
+        <dt>Base price</dt><dd id="base"></dd>
+        <dt>Itemized fees</dt><dd id="fees"></dd>
+        <dt>Discounts to subtract</dt><dd id="discounts"></dd>
+        <dt>Unexplained difference</dt><dd id="difference"></dd>
+        <dt>Final total</dt><dd id="total"></dd>
+      </dl>
+      <p id="details"></p>
+      <p id="observation"></p>
+      <h2>Flagged patterns</h2>
+      <div id="findings"></div>
+      <div id="action" hidden>
+        <p id="targets"></p>
+        <button id="uncheck" type="button">Uncheck Optional Add-ons</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Checkout Auditor",
+  "version": "1.0.0",
+  "minimum_chrome_version": "106",
+  "description": "Review checkout prices, fees, and optional add-ons.",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*"
+  ],
+  "background": {"service_worker": "worker.js"},
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Checkout Auditor"
+  }
+}

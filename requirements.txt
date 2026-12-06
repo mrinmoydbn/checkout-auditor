@@ -1,0 +1,12 @@
+pydantic>=2.11,<3
+google-genai>=1.55,<2
+langgraph>=1,<2
+python-dotenv>=1,<2
+fastapi>=0.115,<1
+uvicorn>=0.34,<1
+python-multipart>=0.0.20,<1
+streamlit>=1.50,<2
+requests>=2.32,<3
+Pillow>=10,<14
+pytest>=8,<10
+pytest-cov>=6,<8

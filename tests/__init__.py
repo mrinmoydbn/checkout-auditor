@@ -1,0 +1,1 @@
+"""Checkout auditor test suite."""

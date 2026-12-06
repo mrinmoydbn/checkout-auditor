@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Example Grocer checkout</title>
+<style>body{max-width:32rem;margin:3rem auto;font:18px/1.6 system-ui;color:#18342c}label{display:block} output{font-weight:700}</style>
+<h1>Example Grocer</h1><h2>Checkout</h2>
+<p>Rice basket · 1 × ₹500</p><p>Delivery (shown in cart) · ₹30</p>
+<label id="option"><input id="tip" type="checkbox" checked> Tip ₹5 (optional)</label>
+<label><input id="terms" type="checkbox" checked required> Accept order terms (required)</label>
+<p>Total: <output id="amount">₹535</output></p>
+<script>
+const tip = document.querySelector("#tip");
+if (new URLSearchParams(location.search).has("clean")) {
+  tip.checked = false;
+  document.querySelector("#option").hidden = true;
+  document.querySelector("#option").style.display = "none";
+}
+function update() { document.querySelector("#amount").textContent = tip.checked ? "₹535" : "₹530"; }
+tip.addEventListener("change", update);
+update();
+</script></html>

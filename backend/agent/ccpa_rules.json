@@ -1,0 +1,57 @@
+{
+  "drip_pricing": {
+    "ccpa_name": "Drip Pricing",
+    "source": "CCPA Guidelines for Prevention and Regulation of Dark Patterns, 2023, Annexure 1(8)",
+    "definition": "Hiding price components, charging more after confirmation, concealing the cost of continued use, or requiring another purchase to use a paid service.",
+    "red_flags": [
+      "An unavoidable fee first appears at payment."
+    ],
+    "examples": [
+      "A grocery order gains a handling charge after the shopper confirms the displayed price."
+    ]
+  },
+  "basket_sneaking": {
+    "ccpa_name": "Basket Sneaking",
+    "source": "CCPA Guidelines for Prevention and Regulation of Dark Patterns, 2023, Annexure 1(2)",
+    "definition": "Adding a paid extra without consent increases the amount due. Free additions and necessary fees disclosed at purchase are excluded.",
+    "red_flags": [
+      "A paid add-on is checked by default."
+    ],
+    "examples": [
+      "A preselected donation increases the order by ₹5."
+    ]
+  },
+  "false_urgency": {
+    "ccpa_name": "False Urgency",
+    "source": "CCPA Guidelines for Prevention and Regulation of Dark Patterns, 2023, Annexure 1(1)",
+    "definition": "Inventing time pressure, demand or scarcity to hurry a purchase decision.",
+    "red_flags": [
+      "An expiring offer repeatedly resets."
+    ],
+    "examples": [
+      "A store claims one pack remains while its available inventory is much higher."
+    ]
+  },
+  "confirm_shaming": {
+    "ccpa_name": "Confirm Shaming",
+    "source": "CCPA Guidelines for Prevention and Regulation of Dark Patterns, 2023, Annexure 1(3)",
+    "definition": "Using fear, embarrassment, ridicule or guilt to steer a consumer into a purchase or continued subscription for commercial gain.",
+    "red_flags": [
+      "The decline option makes the shopper insult themselves."
+    ],
+    "examples": [
+      "To decline premium delivery, a shopper must choose ‘I enjoy wasting my time’."
+    ]
+  },
+  "interface_interference": {
+    "ccpa_name": "Interface Interference",
+    "source": "CCPA Guidelines for Prevention and Regulation of Dark Patterns, 2023, Annexure 1(6)",
+    "definition": "Emphasising one choice while hiding relevant information to divert the consumer from their intended action.",
+    "red_flags": [
+      "The control for declining an upgrade blends into the background."
+    ],
+    "examples": [
+      "A bold paid-delivery button sits above a nearly invisible standard-delivery link."
+    ]
+  }
+}

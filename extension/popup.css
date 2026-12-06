@@ -1,0 +1,16 @@
+body { width: 345px; margin: 0; color: #18312a; background: #fafcfb; font: 14px/1.45 system-ui, sans-serif; }
+main { padding: 18px; overflow-wrap: anywhere; }
+canvas { width: 100%; height: auto; display: block; cursor: crosshair; touch-action: none; margin-bottom: 8px; }
+details { margin: 12px 0; }
+#scans button { margin: 4px; }
+h1 { margin: 0 0 14px; font-size: 22px; }
+h2 { margin: 16px 0 6px; font-size: 16px; }
+p { margin: 6px 0 12px; }
+button { padding: 9px 14px; border: 0; border-radius: 5px; background: #14624c; color: white; font: inherit; cursor: pointer; }
+button:disabled { opacity: .65; cursor: wait; }
+#status { margin-top: 10px; color: #43594f; }
+#score { font-size: 20px; }
+dl { display: grid; grid-template-columns: 1fr auto; gap: 5px; margin: 0; }
+dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+article { border-top: 1px solid #dce5e0; padding: 8px 0; }
+article p { margin: 2px 0; }
