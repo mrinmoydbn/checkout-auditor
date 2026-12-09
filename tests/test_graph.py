@@ -6,7 +6,7 @@ from decimal import Decimal
 import httpx
 import pytest
 from google.genai import errors
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 
 from backend.agent import extractor, graph
 
@@ -124,3 +124,22 @@ def test_clean_checkout_with_default_model(gemini, monkeypatch):
     report = graph.run_checkout_audit(PNG)
     assert report.fairness_score == 100 and report.detected_patterns == []
     assert all("gemini-2.5-flash:" in url for url, _ in calls)
+
+
+def test_visitor_key_is_used_for_both_images_and_summary_then_discarded(gemini, monkeypatch):
+    send = httpx.Client.send
+    sent_keys = []
+
+    def record_key(client, request, **kwargs):
+        sent_keys.append(request.headers.get("x-goog-api-key"))
+        return send(client, request, **kwargs)
+
+    monkeypatch.setattr(httpx.Client, "send", record_key)
+    replies, calls = gemini
+    replies.extend([READABLE, READABLE, SUMMARY, READABLE, SUMMARY])
+    report = graph.run_checkout_audit(PNG, earlier_image=PNG, api_key=SecretStr("visitor-test-key"))
+    assert report.fairness_score == 45
+    assert "visitor-test-key" not in report.model_dump_json()
+    graph.run_checkout_audit(PNG)
+    assert sent_keys == ["visitor-test-key"] * 3 + ["offline-test"] * 2
+    assert all("visitor-test-key" not in str(body) for _, body in calls)

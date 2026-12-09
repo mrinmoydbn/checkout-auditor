@@ -16,19 +16,25 @@ For live audits, set `GEMINI_API_KEY` in `.env`. The default `GEMINI_MODEL` is `
 
 ## Run locally
 
-Start FastAPI in the first PowerShell window.
+Start FastAPI separately if you want to run it yourself. Streamlit will reuse it on port 8000.
 
 ```powershell
 .\.venv\Scripts\uvicorn.exe backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-Start Streamlit from the same repository root in a second window.
+Start Streamlit from the repository root. When port 8000 has no running audit API, Streamlit starts it automatically.
 
 ```powershell
 .\.venv\Scripts\streamlit.exe run frontend/app.py --server.address 127.0.0.1 --server.port 8501
 ```
 
 Open [Checkout Auditor](http://127.0.0.1:8501), choose a screenshot up to 10 MiB, and select **Audit Checkout**. Choose a recent scan in the sidebar to reopen its report. Live audits send the screenshot and any supplied DOM observations to Gemini. SQLite stores completed reports with UTC timestamps in the project-root `audits.db`.
+
+## Deploy to Streamlit Community Cloud
+
+Select this repository, branch `main`, and main file path `frontend/app.py`. Choose Python 3.12 in **Advanced settings**. Community Cloud installs the root `requirements.txt`. [Streamlit deployment instructions](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
+
+Leave `GEMINI_API_KEY` unset for a public demo. All three presets use the deterministic audit tools without API calls. Visitors can enter their own key in the sidebar for a custom screenshot. The input clears on submission, and the resulting report stays in that visitor's session.
 
 ## Load the Chrome extension
 
