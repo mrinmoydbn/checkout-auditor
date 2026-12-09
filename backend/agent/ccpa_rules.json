@@ -1,4 +1,25 @@
 {
+  "trick_question": {
+    "ccpa_name": "Trick Question",
+    "source": "CCPA Guidelines for Prevention and Regulation of Dark Patterns, 2023, Annexure 1(11)",
+    "definition": "Confusing wording or double negatives can steer a shopper into a choice they did not intend.",
+    "red_flags": ["A rejection requires negating another opt-out."],
+    "examples": ["Uncheck if you do not want protection."]
+  },
+  "subscription_trap": {
+    "ccpa_name": "Subscription Trap / SaaS Billing",
+    "source": "CCPA Guidelines for Prevention and Regulation of Dark Patterns, 2023, Annexure 1(5) and 1(12)",
+    "definition": "Concealed recurring charges, unclear cancellation or forced payment authorisation can lock shoppers into subscriptions.",
+    "red_flags": ["Default recurring payment", "Bundled trial with automatic renewal"],
+    "examples": ["Checkout preselects a monthly UPI AutoPay mandate."]
+  },
+  "prior_price_discount": {
+    "ccpa_name": "Prior-Price Transparency",
+    "source": "Consumer Protection (E-Commerce) (Amendment) Rules, 2026, rule 4(13), effective 1 January 2027",
+    "definition": "A price reduction should show the reduced price alongside the lowest price in the preceding 30 days.",
+    "red_flags": ["Missing comparison basis", "Displayed percentage conflicts with the price pair"],
+    "examples": ["A claim of 50% off compares ₹100 with ₹80."]
+  },
   "drip_pricing": {
     "ccpa_name": "Drip Pricing",
     "source": "CCPA Guidelines for Prevention and Regulation of Dark Patterns, 2023, Annexure 1(8)",

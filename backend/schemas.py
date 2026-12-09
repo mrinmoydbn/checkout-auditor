@@ -11,6 +11,7 @@ Percentage = Annotated[Decimal, Field(ge=0, allow_inf_nan=False)]
 PatternKey = Literal[
     "drip_pricing", "basket_sneaking", "false_urgency",
     "confirm_shaming", "interface_interference",
+    "trick_question", "subscription_trap", "prior_price_discount",
 ]
 Severity = Literal["High", "Medium", "Low"]
 
@@ -51,7 +52,28 @@ class ChoicePair(AuditModel):
     observation: Text
 
 
+class SubscriptionElement(AuditModel):
+    text: Text
+    is_recurring: bool = False
+    is_preselected: bool = False
+    is_bundled: bool = False
+    is_default_step: bool = False
+    terms_clear: bool = False
+
+
+class DiscountClaim(AuditModel):
+    text: Text
+    claimed_pct: Money | None = None
+    struck_price: Money | None = None
+    current_price: Money | None = None
+    prior_price_shown: bool = False
+
+
 class CheckoutData(AuditModel):
+    checkbox_wording: list[Text] = Field(default_factory=list)
+    subscription_elements: list[SubscriptionElement] = Field(default_factory=list)
+    discount_claims: list[DiscountClaim] = Field(default_factory=list)
+    fee_offsets: list[Money] = Field(default_factory=list, description="Positive amounts of fee waivers included in discount_total.")
     discount_total: Money = Field(default=Decimal(0), description="Displayed order discounts, entered as a positive amount.")
     interference: list[ChoicePair] = Field(default_factory=list)
     fee_list_complete: bool = Field(default=False, description="All itemized charges and the order total are visible.")
@@ -61,7 +83,7 @@ class CheckoutData(AuditModel):
     extra_fees: list[ExtraFee] = Field(
         default_factory=list, description="Charges included in the current order."
     )
-    subtotal: Money | None = None
+    subtotal: Money | None = Field(default=None, description="Displayed Items or Item Subtotal amount before extra fees.")
     final_total: Money | None = None
     urgency_elements: list[UrgencyElement] = Field(default_factory=list)
     is_readable: bool = True
@@ -101,6 +123,7 @@ class AuditReport(AuditModel):
     plain_english_summary: Text
     itemized_fees: list[ExtraFee] = Field(default_factory=list)
     itemized_fees_total: Decimal | None = None
+    net_extra_fees: Decimal | None = Field(default=None, ge=0)
     discounts: Decimal | None = None
     unexplained_difference: Decimal | None = None
     comparison_note: Text | None = None

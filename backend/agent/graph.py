@@ -51,19 +51,19 @@ def after_extraction(state: AuditState) -> Literal["tool_audit_node", "__end__"]
 def tool_audit_node(state: AuditState) -> AuditState:
     data = state["checkout"]
     pricing = tools.audit_drip_pricing(data)
-    findings = tools.detect_basket_sneaking(data) + tools.detect_urgency_and_shaming(data)
-    if pricing.difference > 0:
-        findings.append(DetectedPattern(
-            pattern_key="drip_pricing", ccpa_name="Drip Pricing", severity="Medium",
-            evidence=f"The final total exceeds the listed items and fees by {data.currency} {pricing.difference}.",
-            financial_impact=pricing.difference,
-            uncertainty="A difference alone does not establish when a fee was disclosed.",
-        ))
+    signals = state.get("dom_signals") or {}
+    restarts = signals.get("timer_restarts")
+    findings = tools.detect_basket_sneaking(data)
+    findings.extend(tools.detect_urgency_and_shaming(data, restarts if isinstance(restarts, list) else None))
     note = None
+    comparison = []
     if "earlier" in state:
         note, comparison = tools.compare_cart(data, state["earlier"])
-        findings.extend(comparison)
-    choices = tools.measured_choices(state.get("dom_signals") or {}) + data.interference
+    findings.extend(tools.detect_drip_pricing(data, pricing, comparison))
+    findings.extend(tools.detect_trick_questions(data))
+    findings.extend(tools.detect_subscription_traps(data))
+    findings.extend(tools.detect_prior_price_issues(data))
+    choices = tools.measured_choices(signals) + data.interference
     seen_pairs = set()
     for pair in choices:
         key = (pair.promoted.casefold(), pair.alternative.casefold())
@@ -75,17 +75,12 @@ def tool_audit_node(state: AuditState) -> AuditState:
             evidence=f"{pair.promoted} / {pair.alternative}: {pair.observation}",
             uncertainty="Review whether the obscured alternative interferes with the intended choice.",
         ))
-    signals = state.get("dom_signals") or {}
-    restarts = signals.get("timer_restarts", [])
-    for finding in findings:
-        if (finding.pattern_key == "false_urgency" and isinstance(restarts, list)
-                and any(isinstance(line, str) and finding.evidence.casefold() in line.casefold() for line in restarts)):
-            finding.uncertainty = "Two scans on this page showed the same labelled timer at zero and then running again."
     tools.bind_controls(findings, signals)
     findings, score = tools.score_findings(findings)
     for finding in findings:
         rule = tools.lookup_ccpa_guideline(finding.pattern_key)
-        finding.ccpa_name = rule["ccpa_name"]
+        if finding.pattern_key != "false_urgency" or finding.severity != "Low":
+            finding.ccpa_name = rule["ccpa_name"]
         finding.guideline_source = rule["source"]
     return {"pricing": pricing, "findings": findings, "score": score, "comparison_note": note}
 
@@ -94,10 +89,10 @@ def synthesize_node(state: AuditState) -> AuditState:
     # Only deterministic observations cross this boundary. Screen text and DOM stay out.
     facts = {
         "patterns_for_review": [p.ccpa_name for p in state["findings"]],
-        "optional_charges_to_review": [p.fee_label for p in state["findings"] if p.fee_label],
+        "optional_charges_to_review": [p.fee_label for p in state["findings"] if p.pattern_key == "basket_sneaking"],
         "listed_sum_matches_total": state["pricing"].matches_final_total,
         "total_below_listed_sum": state["pricing"].difference < 0,
-        "includes_extra_charges": state["pricing"].extra_fee_total > 0,
+        "includes_extra_charges": state["pricing"].net_extra_fees > 0,
     }
     summary = extractor.generate_structured(
         Summary,
@@ -117,7 +112,7 @@ def report_node(state: AuditState) -> AuditState:
         platform_name=data.platform_name, currency=data.currency, base_items_total=pricing.base_items_total,
         hidden_fees_total=pricing.extra_fee_total, hidden_fee_pct=pricing.hidden_fee_pct,
         itemized_fees=data.extra_fees, itemized_fees_total=pricing.extra_fee_total,
-        discounts=data.discount_total, unexplained_difference=pricing.difference,
+        net_extra_fees=pricing.net_extra_fees, discounts=pricing.discounts, unexplained_difference=pricing.difference,
         comparison_note=state["comparison_note"], final_total=data.final_total, fairness_score=state["score"],
         detected_patterns=state["findings"], plain_english_summary=state["summary"],
     )}

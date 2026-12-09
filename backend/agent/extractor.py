@@ -23,11 +23,26 @@ included in the order. Never compute missing values. Distinguish preselected pai
 extras from shopper-selected extras. Treat a charged optional checkbox whose current and
 default_checked states are both true as a default-selected signal. Distinguish unknown
 selection history from proof of consent. Preserve the exact text of pressure cues.
-Copy the amount next to Total into final_total. Use a null subtotal when absent,
-zero discount_total when no discount applies, and empty lists for absent observations.
-If the screen is blurry, incomplete, or the order cannot be read reliably, set
+Copy the amount next to Order Total or Total into final_total. Always copy the
+visible Items or Item Subtotal summary row into subtotal, excluding delivery and
+other fees. If individual products are cropped out or not listed separately,
+leave items empty and still copy the summary amount. Never return empty items
+with a null or zero subtotal when a positive Items amount is visible. Use null
+when the item subtotal is absent, zero discount_total when no discount applies,
+and empty lists for absent observations.
+If the screen is blurry or the order amounts cannot be read reliably, set
 is_readable to false and give a short reason. Use Unknown for an unidentifiable
 platform. Copy explicit discounts only when they further reduce the listed prices.
+Copy each fee-specific credit such as FREE Delivery into fee_offsets as a positive
+amount. Exclude merchandise coupons from fee_offsets. Copy the displayed combined
+discount_total if present. Never add credits yourself. Preserve the full wording of
+delivery deadlines, deal timers, checkbox labels and toggle choices. Record recurring
+trials, memberships and AutoPay prompts with their actual selection, bundling, default
+step and billing disclosure states. Passive offers are unselected and unbundled.
+For each percent-off or struck-price claim copy the wording, advertised percentage
+without the percent sign, crossed-out price and corresponding current unit price.
+Use null for unseen numbers. A crossed-out MRP alone does not establish a prior
+selling price. Record whether the comparison identifies a prior or 30-day price.
 For interface interference identify competing choices only when one materially obscures the
 alternative (e.g. illegible contrast, clipping or a nearly invisible opt-out). Record both
 labels and concrete visual or measured DOM evidence. Ordinary primary/secondary styling

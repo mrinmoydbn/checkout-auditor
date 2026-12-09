@@ -27,7 +27,8 @@ def show_report(report: dict) -> None:
     currency = report.get("currency") or ""
     fees = report.get("itemized_fees_total") or report["hidden_fees_total"]
     for label, value in [("Items", report["base_items_total"]), ("Itemized fees", fees),
-                         ("Discounts to subtract", report.get("discounts")),
+                         ("Total discounts", report.get("discounts")),
+                         ("Net extra fees", report.get("net_extra_fees")),
                          ("Unexplained difference", report.get("unexplained_difference")),
                          ("Final total", report["final_total"])]:
         st.write(f"{label} — {currency} {Decimal(value):,f}" if value is not None else f"{label} — unrecorded")

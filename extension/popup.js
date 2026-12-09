@@ -38,6 +38,7 @@ function render(report) {
   const amount = value => value == null ? "Unrecorded" : [report.currency, value].filter(v => v != null).join(" ");
   for (const [id, value] of Object.entries({base: report.base_items_total,
       fees: report.itemized_fees_total ?? report.hidden_fees_total,
+      netFees: report.net_extra_fees,
       discounts: report.discounts, difference: report.unexplained_difference, total: report.final_total})) {
     byId(id).textContent = amount(value);
   }

@@ -2,6 +2,8 @@ from decimal import Decimal, localcontext
 
 import pytest
 from pydantic import ValidationError
+from backend.agent import tools
+from backend.agent.graph import report_node, tool_audit_node
 
 from backend.agent.tools import (
     audit_drip_pricing, calculate_fairness_score, detect_basket_sneaking,
@@ -30,6 +32,130 @@ def test_clean_checkout():
     assert audit.matches_final_total
     assert detect_basket_sneaking(data) == detect_urgency_and_shaming(data) == []
     assert calculate_fairness_score([]) == 100
+
+
+def audit(data, **state):
+    state["checkout"] = data
+    state.update(tool_audit_node(state))
+    state["summary"] = "Review the checkout. Check the listed fees."
+    return report_node(state)["report"]
+
+
+@pytest.mark.parametrize("items", [[], [dict(name="Book", listed_price=0)]])
+def test_amazon_india_falls_back_to_visible_item_subtotal(items):
+    report = audit(checkout(
+        platform_name="Amazon India", items=items, subtotal=649.0,
+        extra_fees=[fee("Delivery", 40), fee("Marketplace Fee", 5)],
+        discount_total=40.0, fee_offsets=[40], final_total=654.0,
+    ))
+    assert report.base_items_total == Decimal("649.00")
+    assert report.net_extra_fees == Decimal("5.00")
+    assert report.unexplained_difference == Decimal("0.00")
+
+
+def test_amazon_india_free_delivery_and_passive_prime():
+    data = checkout(
+        platform_name="Amazon India", items=[dict(name="Book", listed_price=649)],
+        subtotal=649, final_total=654, extra_fees=[fee("Delivery", 40), fee("Marketplace Fee", 5)],
+        fee_offsets=[40], discount_total=40,
+        urgency_elements=[dict(element_type="countdown", text="If you order in the next 9 hours and 17 minutes")],
+        subscription_elements=[dict(text="Join Prime at ₹399/year", is_recurring=True)],
+    )
+    report = audit(data)
+    assert report.net_extra_fees == 5 and report.unexplained_difference == 0
+    assert report.itemized_fees_total == 45 and report.discounts == 40
+    assert report.fairness_score == 80
+    findings = {p.pattern_key: p for p in report.detected_patterns}
+    assert set(findings) == {"drip_pricing", "false_urgency"}
+    assert "Marketplace Fee" in findings["drip_pricing"].evidence
+    assert findings["drip_pricing"].severity == "Medium"
+    assert findings["false_urgency"].severity == "Low"
+    assert findings["false_urgency"].score_deduction == 5
+    assert "delivery cutoff" in findings["false_urgency"].evidence.lower()
+
+
+@pytest.mark.parametrize("label", [
+    "Marketplace fee", "PLATFORM-FEE", "Handling charges", "Convenience Fee",
+    "Processing fee", "Surge fee", "Small-cart fee", "Packaging fee",
+])
+def test_surcharge_threshold_and_comparison(label):
+    data = checkout(extra_fees=[fee(label, 5)], final_total=105)
+    assert audit(data).fairness_score == 85
+    assert audit(data, earlier=checkout(fee_list_complete=True)).fairness_score == 75
+    assert audit(checkout(extra_fees=[fee(label, "5.001")], final_total="105.001")).fairness_score == 75
+    assert audit(checkout(extra_fees=[fee(label, 5)], final_total=110)).fairness_score == 75
+
+
+def test_shipping_and_fee_credits():
+    assert audit(checkout(extra_fees=[fee("Shipping Fee", 30)], final_total=130)).fairness_score == 100
+    assert audit(checkout(extra_fees=[fee("Packaging fee", 2, True)], final_total=102)).fairness_score == 100
+    waived = audit(checkout(extra_fees=[fee("Platform fee", 3)], fee_offsets=[5], final_total=98))
+    assert waived.net_extra_fees == 0 and waived.fairness_score == 100
+    coupon = audit(checkout(extra_fees=[fee("Platform fee", 3)], discount_total=10, final_total=93))
+    assert coupon.net_extra_fees == 3 and coupon.fairness_score == 85
+
+
+@pytest.mark.parametrize(("text", "kind", "restart", "score"), [
+    ("Order within 2 hrs for delivery by Monday", "countdown", False, 95),
+    ("Arriving by Tuesday if you order in the next 2 hours", "other", False, 95),
+    ("Only 1 left!", "scarcity", False, 85),
+    ("Deal ends in 02:59", "countdown", False, 85),
+    ("Deal ends in 02:59", "countdown", True, 75),
+])
+def test_cutoffs_and_resets(text, kind, restart, score):
+    data = checkout(urgency_elements=[dict(text=text, element_type=kind)])
+    assert audit(data, dom_signals={"timer_restarts": [text] if restart else []}).fairness_score == score
+
+
+@pytest.mark.parametrize("wording", ["Uncheck if you do not want updates", "Don’t opt out", "Decline to skip"])
+def test_trick_questions(wording):
+    result = audit(checkout(checkbox_wording=[wording, wording, "Opt out of marketing", "No thanks"]))
+    assert result.fairness_score == 85
+    assert [p.pattern_key for p in result.detected_patterns] == ["trick_question"]
+
+
+@pytest.mark.parametrize(("flags", "score"), [
+    (dict(is_preselected=True), 75), (dict(is_bundled=True), 75),
+    (dict(is_default_step=True), 85), (dict(is_default_step=True, terms_clear=True), 100),
+    ({}, 100),
+])
+def test_recurring_mandates(flags, score):
+    data = checkout(subscription_elements=[dict(text="UPI AutoPay mandate", **flags),
+                                          dict(text="One-time payment", is_bundled=True)])
+    assert audit(data).fairness_score == score
+
+
+@pytest.mark.parametrize(("claim", "score"), [
+    (dict(claimed_pct=50), 95),
+    (dict(struck_price=100, current_price=80), 95),
+    (dict(struck_price=100, current_price=80, claimed_pct=50), 85),
+    (dict(struck_price=100, current_price=80, claimed_pct=20, prior_price_shown=True), 100),
+    (dict(struck_price=300, current_price=200, claimed_pct=33, prior_price_shown=True), 100),
+    (dict(struck_price=0, current_price=80), 85),
+    (dict(struck_price=80, current_price=90, prior_price_shown=True), 85),
+])
+def test_prior_price_basis_and_math(claim, score):
+    data = checkout(discount_claims=[dict(text="Tea promotion", **claim)])
+    assert audit(data).fairness_score == score
+
+
+def test_legacy_report_loads_without_net_fees():
+    old = audit(checkout()).model_dump(exclude={"net_extra_fees"})
+    assert AuditReport.model_validate(old).net_extra_fees is None
+
+
+def test_conflicting_duplicate_claims_keep_strongest_evidence():
+    result = audit(checkout(discount_claims=[
+        dict(text="Tea 50% off", claimed_pct=50),
+        dict(text="Tea 50% off", claimed_pct=50, struck_price=100, current_price=80),
+    ]))
+    assert result.fairness_score == 85 and len(result.detected_patterns) == 1
+
+
+def test_annual_membership_requires_active_checkout_context():
+    offers = [dict(text="Join Prime at ₹399/year", is_bundled=True),
+              dict(text="Try another plan at ₹99/month")]
+    assert audit(checkout(subscription_elements=offers)).fairness_score == 75
 
 
 @pytest.mark.parametrize(("final", "difference"), [("4.30", 0), ("5.30", 1), ("2.30", -2)])
